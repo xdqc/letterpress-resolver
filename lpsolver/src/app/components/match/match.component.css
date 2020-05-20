@@ -9,6 +9,7 @@
     height: 100%;
     background-color: #fafafa;
   }
+
   /******* tile container begin *******/
   .square-container {
     padding: 3px;
@@ -179,6 +180,7 @@
 }
 
   /* select end stylings ------------------------------*/
+
 
 
 

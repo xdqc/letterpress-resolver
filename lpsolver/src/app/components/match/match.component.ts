@@ -23,6 +23,7 @@ export class MatchComponent implements OnInit {
 
   selectedTile: boolean[][];
   foundWords: string[][];
+
   choosingWord: string[];
 
   constructor(private http: Http) {

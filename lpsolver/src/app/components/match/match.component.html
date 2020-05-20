@@ -1,38 +1,14 @@
 <!-- <h3> Hi ! {{playerName}}</h3> -->
-<<<<<<< HEAD
-<div>
-
-  <!-- <input [(ngModel)]="playerName" type="text" name="playerName" id="playerName" class="playerName" placeholder="your username"> -->
-  <!-- <br> -->
-  <button (click)="fetchGames()" class="btn btn-red"><span>Show Games!</span></button>
-=======
 <div class="fetch-games">
   <!-- <input [(ngModel)]="playerName" type="text" name="playerName" id="playerName" class="playerName" placeholder="your username"> -->
   <!-- <br> -->
   <button (click)="fetchGames()" class="btn btn-red">
     <span>Show Games!</span>
   </button>
->>>>>>> 530926729f85e6e935a1a6f14cceb593ea010693
 </div>
 
 <div>
   <div *ngFor="let match of matches; let i=index">
-<<<<<<< HEAD
-    <h4>{{opponentNames[i]}}</h4>
-    <h2>{{choosingWord[i]?.toUpperCase()}}</h2>
-    <div class="select">
-      <select [(ngModel)]="choosingWord[i]" class="select-text">
-        <option *ngFor="let word of foundWords[i]">{{word}}</option>
-      </select>
-      <span class="select-bar"></span>
-    </div>
-    <button (click)="deleteWord(i)">x</button>
-    <button (click)="findWords(i)" class="btn"><span>Find! {{foundWords[i]?.length}}</span></button>
-    <button (click)=clearSelected(i) class="btn btn-orange"><span>Clear</span></button>
-    <div class="square-container">
-      <div *ngFor="let tile of tileGrids[i]; let j=index">
-        <div class="square owner-{{tileGrids[i][j]['o']}} surrounded-{{tileGrids[i][j]['s']}}">
-=======
     <div class="match-header">
       <h4>
         <img src="{{opponentAvatars[i]}}" alt="{{opponentNames[i]}}" width="50" style="position:relative;margin-left:-60px;top:20px;">
@@ -72,7 +48,6 @@
       <div *ngFor="let tile of tileGrids[i]; let j=index">
         <div class="square owner-{{tileGrids[i][j]['o']}} surrounded-{{tileGrids[i][j]['s']}}"
             [ngStyle]="matches[i].matchStatus===4 && {'background-color': tileGrids[i][j]['colorCode'] }">
->>>>>>> 530926729f85e6e935a1a6f14cceb593ea010693
           <div class="content">
             <div class="toggle">
               <input type="checkbox" [(ngModel)]="selectedTile[i][j]" name="check-{{i}}-20" value="{{tileGrids[i][j]['t']}}">
@@ -84,9 +59,6 @@
       </div>
     </div>
   </div>
-<<<<<<< HEAD
-=======
   <div class="placeholder" style="height: 100px;"></div>
   <div *ngIf="!matches" class="placeholder" style="height: 500px;"></div>
->>>>>>> 530926729f85e6e935a1a6f14cceb593ea010693
 </div>

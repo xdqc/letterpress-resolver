@@ -1,7 +1,10 @@
 # See http://help.github.com/ignore-files/ for more about ignoring files.
 
 # compiled output
+<<<<<<< HEAD
 /dist
+=======
+>>>>>>> 530926729f85e6e935a1a6f14cceb593ea010693
 /dist-server
 /tmp
 /out-tsc

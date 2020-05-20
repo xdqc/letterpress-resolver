@@ -1,96 +1,43 @@
 package solver
 
 import (
-	"bufio"
 	"bytes"
-	"encoding/csv"
 	"encoding/json"
 	"fmt"
-	"io"
 	"io/ioutil"
 	"log"
 	"net/http"
 	"net/url"
-	"os"
-	"regexp"
-	"strconv"
+	"os/exec"
 	"strings"
+	"time"
 
-	filter "github.com/antlinker/go-dirtyfilter"
-	"github.com/antlinker/go-dirtyfilter/store"
 	"github.com/coreos/goproxy"
-	"github.com/xdqc/letterpress-solver/device"
-	"github.com/yanyiwu/gojieba"
 )
 
 var (
 	_spider = newSpider()
-	Mode    int
-
-	filterManage *filter.DirtyManager //For ADBkeyboard input question comment
 )
 
 type spider struct {
 	proxy *goproxy.ProxyHttpServer
 }
 
-func Run(port string, mode int) {
-	Mode = mode
+//Run the MITM proxy server
+func Run(port string) {
 	_spider.Init()
 	_spider.Run(port)
 }
 
+//Close ...
 func Close() {
 	db.Close()
-	memoryDb.Close()
-	JB.Free()
 }
 
 func newSpider() *spider {
 	sp := &spider{}
 	sp.proxy = goproxy.NewProxyHttpServer()
 	sp.proxy.OnRequest().HandleConnect(goproxy.AlwaysMitm)
-
-	//Initialize jieba segmentor
-	JB = gojieba.NewJieba()
-
-	//Initialize corpus
-	csvFile, _ := os.Open("CorpusBG.csv")
-	reader := csv.NewReader(bufio.NewReader(csvFile))
-	CorpusWord = make(map[string]zhCNvocabulary)
-	for {
-		line, err := reader.Read()
-		if err == io.EOF {
-			break
-		} else if err != nil {
-			log.Fatal(err)
-		} else if len([]rune(line[1])) > 0 {
-			count, _ := strconv.Atoi(line[1])
-			// freq, _ := strconv.ParseFloat(line[4], 32)
-			CorpusWord[line[0]] = zhCNvocabulary{
-				Count: count,
-				// Category: line[1],
-				// Frequncy: float32(freq),
-			}
-		}
-	}
-
-	//Initialize brainID
-	brainID = device.GetConfig().BrainID
-
-	//Initialize sensitive word filter
-	content, err := ioutil.ReadFile("./dict/sen.txt")
-	if err != nil {
-		println(err)
-	}
-	words := strings.Split(string(content), "\n")
-	memStore, err := store.NewMemoryStore(store.MemoryConfig{
-		DataSource: words,
-	})
-	if err != nil {
-		panic(err)
-	}
-	filterManage = filter.NewDirtyManager(memStore)
 
 	return sp
 }
@@ -110,88 +57,132 @@ func (s *spider) Init() {
 			resp.Header.Add("Content-Disposition", "attachment; filename=ca.crt")
 			resp.Header.Add("Content-Type", "application/octet-stream")
 			resp.Body = ioutil.NopCloser(bytes.NewReader(goproxy.CA_CERT))
-			ShowAllQuestions()
 
-		} else if false && ctx.Req.URL.Host == "question-zh.hortor.net:443" && ctx.Req.URL.Path == "/question/bat/choose" {
-			//fmt.Println(formatRequest(request))
-			bs, _ := ioutil.ReadAll(req.Body)
-			req.Body = ioutil.NopCloser(bytes.NewReader(bs))
+		} else if hasSubString(ctx.Req.URL.Host, "ads", "mopub", "facebook", "presage") {
+			resp = new(http.Response)
+			resp.Header = make(http.Header)
+			resp.StatusCode = 200
+			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte("")))
 		}
+		// else if ctx.Req.URL.Host+ctx.Req.URL.Path == "ios-api-2.duolingo.com:443/2017-06-30/users/406560412/remove-heart" {
+		// 	resp = new(http.Response)
+		// 	resp.Header = make(http.Header)
+		// 	resp.StatusCode = 200
+		// 	resp.Body = ioutil.NopCloser(bytes.NewReader([]byte("{}")))
+		// }
 		return
 	}
 	responseHandleFunc := func(resp *http.Response, ctx *goproxy.ProxyCtx) *http.Response {
 		if resp == nil {
 			return resp
 		}
-		// log.Println(ctx.Req.URL.Host + ctx.Req.URL.Path)
+		log.Println(ctx.Req.URL.Host + ctx.Req.URL.Path)
 
-		if ctx.Req.URL.Path == "/api/1.0/lplist_matches.json" || ctx.Req.URL.Path == "/api/1.0/lpcreate_match.json" || ctx.Req.URL.Path == "/api/1.0/lpmatch_detail.json" {
-			//send letterpress match data to webserver
-			//
+		if ctx.Req.URL.Host == "solebonapi.com:443" {
+			if ctx.Req.URL.Path == "/api/1.0/lplist_matches.json" || ctx.Req.URL.Path == "/api/1.0/lpcreate_match.json" || ctx.Req.URL.Path == "/api/1.0/lpmatch_detail.json" || ctx.Req.URL.Path == "/api/1.0/lp_sawgameend.json" {
+				//send letterpress match data to webserver
+				bs, _ := ioutil.ReadAll(resp.Body)
+				// println(string(bs))
+				go setMatch(bs)
+				if ctx.Req.URL.Path == "/api/1.0/lpcreate_match.json" {
+					go checkVowalsMatch(bs)
+				}
+				if ctx.Req.URL.Path == "/api/1.0/lplist_matches.json" {
+					go addLastPlayedWords(bs)
+				} else {
+					go addLastPlayedWord(bs)
+				}
+				resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
+			} else if ctx.Req.URL.Path == "/api/1.0/lp_check_word.json" {
+				bs, _ := ioutil.ReadAll(resp.Body)
+				if strings.Contains(string(bs), "\"found\":false") {
+					inValidWord := strings.Split(ctx.Req.URL.RawQuery, "=")[2]
+					inValidWord = strings.ToLower(strings.Split(inValidWord, "&")[0])
+					go deleteWordDb(inValidWord)
+					exec.Command("adb", "shell", "input", "tap", "50", "50").Run() // tap clear
+					go func() {
+						time.Sleep(300 * time.Millisecond)
+						exec.Command("adb", "shell", "input", "tap", "500", "1000").Run() // tap OK
+					}()
+				}
+				resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
+			} else if ctx.Req.URL.Path == "/api/1.0/lpsubmit_turn.json" {
+				// Submit a word
+				bs, _ := ioutil.ReadAll(resp.Body)
+
+				match := &MatchInfoSingle{}
+				json.Unmarshal(bs, match)
+				matchStatus := match.Match.MatchStatus
+
+				if matchStatus == 1 || matchStatus == 3 { // status==1 ongoing match,  3 new created match
+					go func() {
+						exec.Command("adb", "shell", "input", "tap", "50", "50").Run() // tap go back to match list
+						if len(match.Match.ServerData.UsedWords) > 0 {
+							go markPlayedWord(match.Match.ServerData.UsedWords)
+						}
+					}()
+				}
+
+				resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
+			} else if ctx.Req.URL.Path == "/api/1.0/lpendmatch_inturn.json" {
+				// Match finished
+				bs, _ := ioutil.ReadAll(resp.Body)
+				println(string(bs))
+
+				match := &MatchInfoSingle{}
+				json.Unmarshal(bs, match)
+
+				if len(match.Match.ServerData.UsedWords) > 0 {
+					go func() {
+						time.Sleep(1200 * time.Millisecond)
+						exec.Command("adb", "shell", "input", "tap", "500", "1200").Run() // tap REMOVE GAME
+					}()
+					go markPlayedWord(match.Match.ServerData.UsedWords)
+				}
+				resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
+			}
+		} else if strings.Contains(ctx.Req.URL.Host, "ios-api-2.duolingo.com") {
+			bs, _ := ioutil.ReadAll(resp.Body)
+			s := string(bs)
+			// l := len(s)
+			// println(s[0:(map[bool]int{true: 200, false: l})[l > 200]])
+			// ioutil.WriteFile("./.vscode/"+strings.Replace(ctx.Req.URL.Path, "/", "_", -1)+".json", bs, 0744)
+
+			if ctx.Req.URL.Path == "/2017-06-30/sessions" {
+				duolingoSession, err := UnmarshalDuolingoSession(bs)
+				if err != nil {
+					log.Println(err)
+				}
+
+				// Print challenges details
+				go func() {
+					time.Sleep(3 * time.Second)
+					for index, ds := range duolingoSession.Challenges {
+						fmt.Printf("\n%v\t\t%v\n", index, ds.ChallengeGeneratorIdentifier.SpecificType)
+						println(ds.Prompt)
+						if ds.Metadata.CorrectIndices != nil {
+							fmt.Printf("%v\n", ds.Metadata.Sentences[ds.Metadata.CorrectIndices[0]].Sentence)
+						}
+						fmt.Printf("%v\n", ds.CorrectTokens)
+						if ds.SolutionTranslation != nil {
+							fmt.Printf("%v\n", *ds.SolutionTranslation)
+						}
+					}
+					println(duolingoSession.Metadata.Explanation)
+				}()
+
+				// Trim last 4 choices (misleading)
+				s = trimDuolingoChoices(s)
+				// Mark correct single choice
+				s = markDuolingoSingleChoice(s, duolingoSession.Challenges)
+			}
+			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte(s)))
+		} else if ctx.Req.URL.Host == "mesu.apple.com:443" {
 			bs, _ := ioutil.ReadAll(resp.Body)
 			println(string(bs))
-			go setMatch(bs)
-			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
-		} else if ctx.Req.URL.Path == "/api/1.0/lp_check_word.json" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-			if strings.Contains(string(bs), "\"found\":false") {
-				inValidWord := strings.Split(ctx.Req.URL.RawQuery, "=")[2]
-				go deleteWordDb(inValidWord)
-			}
-			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
-		} else if ctx.Req.URL.Path == "/question/bat/findQuiz" || ctx.Req.URL.Path == "/question/dailyChallenge/findQuiz" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-			//bsNew, ansPos := handleQuestionResp(bs)
-			// println("\nquiz\n" + string(bs))
-			go handleQuestionResp(bs)
-			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
-		} else if ctx.Req.URL.Path == "/question/bat/choose" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-			// println("\nchoose:\n" + string(bs))
-			go handleChooseResponse(bs)
-			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
-		} else if ctx.Req.URL.Path == "/question/bat/fightResult" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-			question := &Question{}
-			if err := json.Unmarshal(bs, question); err != nil {
-				log.Println("spider fightResult ", err.Error())
-			} else {
-				question.Data.Quiz = "game over"
-				questionInfo, _ = json.Marshal(question)
-
-				re := regexp.MustCompile("\"gold\":\\d{8,},") // account that has 8+ digits gold
-				if Mode == 1 && re.Match(bs) {
-					go clickProcess(-1, question)
-				} // swipe back, start new game
-			}
-			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
-		} else if ctx.Req.URL.Path == "/question/comment/listBase" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-			if strings.Contains(string(bs), brainID) {
-				hasReviewCommented = true
-			} else {
-				hasReviewCommented = false
-			}
-			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
-		} else if ctx.Req.URL.Path == "/question/comment/comment" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-			log.Println(string(bs))
-			if strings.Contains(string(bs), ":41001,") {
-				isReviewCommentPassed = false
-			}
-			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
-		} else if ctx.Req.URL.Host == "question-zh.hortor.net:443" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-			println(ctx.Req.URL.Host + ctx.Req.URL.Path)
-			println(string(bs))
-			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
-		} else if ctx.Req.URL.Host == "mp.weixin.qq.com:443" && ctx.Req.URL.Path == "/s" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-
-			ioutil.WriteFile("lpsolver/dist/assets/wxmp.html", bs, 0600)
-
 			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
 		}
+
 		return resp
 	}
 	s.proxy.OnResponse().DoFunc(responseHandleFunc)
@@ -284,4 +275,13 @@ func orPanic(err error) {
 	if err != nil {
 		panic(err)
 	}
+}
+
+func hasSubString(input string, words ...string) bool {
+	for _, word := range words {
+		if strings.Index(input, word) > -1 {
+			return true
+		}
+	}
+	return false
 }

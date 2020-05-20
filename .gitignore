@@ -1,11 +1,11 @@
 .idea
 tmp
 .DS_Store
-dist
 .goreleaser.yml
 
 /build/
 /deploy/
+*/dist/
 /benchpress-build/
 gen_docs.disable
 test.disable
@@ -31,5 +31,6 @@ npm-debug.log
 conf.json
 /**/environments/environment.ts
 /images/*
+/corpus
 *.txt
 *.yml

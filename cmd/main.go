@@ -8,13 +8,9 @@ import (
 	solver "github.com/xdqc/letterpress-solver"
 )
 
-var (
-	mode      int
-	automatic int
-)
+var ()
 
 func init() {
-	flag.IntVar(&automatic, "a", 0, "-a 1 adb for android")
 	flag.Parse()
 }
 
@@ -22,7 +18,7 @@ func main() {
 	c := make(chan os.Signal)
 	signal.Notify(c, os.Interrupt, os.Kill)
 	go func() {
-		solver.Run("8998", automatic)
+		solver.Run("8998")
 	}()
 	go func() {
 		solver.RunWeb("8080")

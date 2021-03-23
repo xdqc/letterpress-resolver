@@ -6,35 +6,37 @@ import (
 	"strings"
 )
 
-// Trim duolingo challenge choices by 4
+// Trim duolingo challenge wrong choices
 func trimDuolingoChoices(s string) string {
 	var reps []string
+	// Eliminate wrong choices
+	reWrongTokensChoices := regexp.MustCompile(`"wrongTokens":\[([^\]]+)\],"choices":\[([^\]]+)\]`)
+	reWrongTokens := regexp.MustCompile(`"wrongTokens":\[([^\]]+)\]`)
 	reChoices := regexp.MustCompile(`"choices":\[([^\]]+)\]`)
-	reIndices := regexp.MustCompile(`"correctIndices":\[([^\]]+)\]`)
-	matchChoices := reChoices.FindAllString(s, -1)
-	matchIndices := reIndices.FindAllString(s, -1)
-	for _, ms := range matchChoices {
-		if !strings.Contains(ms, "\"text\"") {
-			continue
-		}
-		ts := strings.Split(ms, ",") // tokens
-		if len(ts) <= 4 {
-			continue
-		}
+	reTokens := regexp.MustCompile(`\{"text":"[^\"]+"(?:,"tts":"[^\"]+")?\}`)
+	
+	matchWrongTokensChoices := reWrongTokensChoices.FindAllString(s, -1)
+	for _, mwcs := range matchWrongTokensChoices {
+		ms := reChoices.FindAllString(mwcs, -1)[0]
+		ws := reWrongTokens.FindAllString(mwcs, -1)[0]
+		ts := reTokens.FindAllString(ms, -1) // tokens
+		wts := strings.Split(ws, ",") 			 // wrong tokens
 
 		reps = append(reps, ms) // all choices
-		trimNum := 4
-		if strings.Contains(ms, "https") {
-			trimNum = 8
-		}
+		trimNum := len(wts)
+
 		for i, t := range ts {
-			ts[i] = strings.Replace(t, "\"}", " "+strconv.Itoa(i*4/trimNum)+"\"}", 1)
+			if !strings.Contains(t, "https:") {
+				ts[i] = strings.Replace(t, "\"}", " "+strconv.Itoa(i)+"\"}", 1)	// non-voice-words being labeled with indexes
+			}
 		}
-		rs := strings.Join(ts[:len(ts)-trimNum], ",") + "]"
-		reps = append(reps, rs) // all choices - 4
+		rs := "\"choices\":[" + strings.Join(ts[:len(ts)-trimNum], ",") + "]"
+		reps = append(reps, rs) // all choices - wrong chioces
 	}
 
 	// Only tap the first!
+	reIndices := regexp.MustCompile(`"correctIndices":\[([^\]]+)\]`)
+	matchIndices := reIndices.FindAllString(s, -1)
 	for _, cis := range matchIndices {
 		if strings.Contains(cis, ",") {
 			reps = append(reps, cis)

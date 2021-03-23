@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/coreos/goproxy"
+	"github.com/elazarl/goproxy"
 )
 
 var (
@@ -102,7 +102,7 @@ func (s *spider) Init() {
 					exec.Command("adb", "shell", "input", "tap", "50", "50").Run() // tap clear
 					go func() {
 						time.Sleep(300 * time.Millisecond)
-						exec.Command("adb", "shell", "input", "tap", "500", "1000").Run() // tap OK
+						exec.Command("adb", "shell", "input", "tap", "500", "1120").Run() // tap OK
 					}()
 				}
 				resp.Body = ioutil.NopCloser(bytes.NewReader(bs))

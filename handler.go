@@ -38,7 +38,7 @@ func checkVowalsMatch(jsonBytes []byte) {
 func clickTiles(clickList []int) {
 	width := 216
 	left := 108
-	top := 803
+	top := 948
 	timeInterval := 230 * time.Millisecond
 
 	for i, k := range clickList {

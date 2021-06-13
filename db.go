@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"sort"
 	"strings"
+	"strconv"
 
 	_ "github.com/go-sql-driver/mysql"
 )
@@ -313,4 +314,42 @@ func allLetterFrequencyDb() {
 	for _, kv := range ss {
 		fmt.Printf("%q", kv.Key)
 	}
+}
+
+func addWikiArticleDb(wikiDataId string, langs map[string]string) (int64,int64) {
+	var langArr []string
+	var titlArr []string
+	var combArr []string
+	langCount := len(langs)
+	for k, v := range langs {
+		v = strings.Replace(v,"'","''", -1)
+		langArr = append(langArr, "`"+k+"`")
+		titlArr = append(titlArr, "'"+v+"'")
+		combArr = append(combArr, "`"+k+"`='"+v+"'")
+	}
+
+	oldLangCount := 0
+	sqlstr := `SELECT langCount FROM  wiki_article WHERE en = '`+strings.Replace(langs["en"],"'","''", -1)+"'"
+	err := db.QueryRow(sqlstr).Scan(&oldLangCount)
+	// Check if langCount changed for exsiting article
+	if err != nil && err != sql.ErrNoRows {
+		panic(err.Error())
+	}
+	if oldLangCount == langCount {
+		return 0,0
+	}
+
+	sqlstr = `INSERT INTO wiki_article
+		(updated, langCount, `+strings.Join(langArr,",")+`) 
+		VALUES(NOW(), `+strconv.Itoa(langCount)+`, `+strings.Join(titlArr,",")+`)
+		ON DUPLICATE KEY UPDATE 
+		updated=NOW(), langCount=`+strconv.Itoa(langCount)+","+strings.Join(combArr,",")
+
+	result, err := db.Exec(sqlstr)
+	if err != nil {
+		panic(err.Error())
+	}
+	li,_ := result.LastInsertId()
+	ra,_ := result.RowsAffected()
+	return li,ra
 }

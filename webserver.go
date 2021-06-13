@@ -3,6 +3,7 @@ package solver
 import (
 	"encoding/json"
 	"log"
+	"fmt"
 	"net/http"
 
 	"github.com/gorilla/mux"
@@ -11,6 +12,7 @@ import (
 
 var (
 	matchInfo []byte
+	wikilangs []string
 )
 
 //Words ...
@@ -32,6 +34,10 @@ func RunWeb(port string) {
 	r.HandleFunc("/words", addWords).Methods("PUT")
 	r.HandleFunc("/word", clickWord).Methods("POST")
 	r.HandleFunc("/word", deleteWord).Methods("DELETE")
+
+	// 2. Wikipedia random
+	//wikilangs = []string{"en","fr","es","ru","de","it","pt","uk","zh","ja","pl","nl","ca","ar","sv","ko","fa","cs","fi","tr","id","he","no","sr","eo","vi","da","hu","bg","ro","simple","et","eu","hr","sh","el","sk","lt","hy","gl","th","sl","be","ms","hi","az","nn","kk","ta","zh-yue","mk","ast","lv","ka","bn","la","ur","bs","af","wuu","is","ml","ga","uz","cy","sq","oc","tl","io","br","ky","jv","zh-min-nan","fy","ckb","pa","kn","sw","lb","te","pnb","mr","tt","cv","sco","als","tg","scn","war","ia","yi","lmo","si","ku","an","my","ba","arz","mn","ne","su","nds","qu","vec","bar","ht","li","wa","azb","diq","sd","xmf","rue","ps","or","gd","mg","frr","lfn","so","gu","zh-classical","sah","bat-smg","new","ce","yo","as","bh","pms","am","sc","cdo","fo","nds-nl","hak","ilo","mhr","kab","tk","ln","szl","gn","ceb","km","sa","bo","gan","gv","nrm","eml","lo","vls","ang","csb","fiu-vro","jam","os","gcr","sn","bcl","ext","hsb","stq","bxr","fur","mwl","nah","bjn","min","mzn","vep","chr","arc","sat","ug","dv","hif","lij","mai","fj","ksh","myv","tyv","co","dsb","inh","kbp","hyw","lad","pcd","wo","zu","lez","mt","ban","ha","ie","jbo","krc","vo","ary","kaa","za","map-bms","nap","pam","se","av","kv","nov","roa-rup","xh","ab","frp","kw","nso","zea","ay","cu","glk","haw","ig","om","ace","crh","kl","lld","pdc","atj","chy","gom","iu","bpy","ltg","pap","sm","tcy","udm","cbk-zam","kg","lbe","mrj","rm","szy","tpi","xal","awa","ch","dty","koi","mdf","olo","shn","ts","ak","bm","gor","ik","lg","mi","nv","pih","rmy","srn","ss","st","avk","gag","kbd","nqo","pag","roa-tara","rw","smn","tet","din","got","mnw","nia","pfl","pi","pnt","ti","tn","ee","na","ny","ady","cr","ki","ks","mad","mni","skr","to","tum","bi","bug","dz","sg","tw","tay","ty","trv","rn","ve","alt","ff","be-x-old","be-tarask","ng","cho","kj","mh","ho","ii","aa","lrc","mus"}
+	r.HandleFunc("/wiki", addWikiTitle).Methods("POST")
 
 	r.PathPrefix("/solver/").Handler(http.StripPrefix("/solver/", http.FileServer(http.Dir("./lpsolver/dist"))))
 
@@ -93,6 +99,30 @@ func letterFrequency(w http.ResponseWriter, r *http.Request) {
 	w.Write(ws)
 }
 
+func addWikiTitle(w http.ResponseWriter, r *http.Request) {
+	wikiDataIdq, _ := r.URL.Query()["q"]
+	wikiDataId := wikiDataIdq[0]
+	log.Println("Q"+wikiDataId)
+
+	var langs map[string]string
+	err := json.NewDecoder(r.Body).Decode(&langs)
+	if err != nil {
+		panic(err)
+	}
+	title := langs["en"]
+	li,ra := addWikiArticleDb(wikiDataId, langs)
+	if ra > 0 {
+		msg := "NEW"
+		if ra > 1 {
+			msg = "OLD"
+		}
+		msg = fmt.Sprintf("%v %s %v %s", li, msg, len(langs), title)
+		log.Println(msg)
+	}
+	w.Header().Set("Content-Type", "text/html")
+	w.Write([]byte("Hit"))
+}
+
 //MatchInfo ...
 type MatchInfo struct {
 	Success bool    `json:"success"`
@@ -152,3 +182,5 @@ type Match struct {
 		BannedChat            bool        `json:"bannedChat"`
 	} `json:"participants"`
 }
+
+

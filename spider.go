@@ -154,21 +154,7 @@ func (s *spider) Init() {
 				}
 
 				// Print challenges details
-				go func() {
-					time.Sleep(3 * time.Second)
-					for index, ds := range duolingoSession.Challenges {
-						fmt.Printf("\n%v\t\t%v\n", index, ds.ChallengeGeneratorIdentifier.SpecificType)
-						println(ds.Prompt)
-						if ds.Metadata.CorrectIndices != nil {
-							fmt.Printf("%v\n", ds.Metadata.Sentences[ds.Metadata.CorrectIndices[0]].Sentence)
-						}
-						fmt.Printf("%v\n", ds.CorrectTokens)
-						if ds.SolutionTranslation != nil {
-							fmt.Printf("%v\n", *ds.SolutionTranslation)
-						}
-					}
-					println(duolingoSession.Metadata.Explanation)
-				}()
+				go printChallengesDetails(duolingoSession)
 
 				// Trim last 4 choices (misleading)
 				s = trimDuolingoChoices(s)

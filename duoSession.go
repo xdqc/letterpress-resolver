@@ -1,8 +1,10 @@
 package solver
 
-import "bytes"
-import "errors"
-import "encoding/json"
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+)
 
 //UnmarshalDuolingoSession ...
 func UnmarshalDuolingoSession(data []byte) (DuolingoSession, error) {
@@ -222,6 +224,7 @@ type ChallengeMetadata struct {
 	NumCorrect          *int64           `json:"num_correct,omitempty"`
 	Backoff             *bool            `json:"backoff,omitempty"`
 	Sentences           []Option         `json:"sentences"`
+	FormTokens          []FormToken      `json:"form_tokens"`
 	Known               *bool            `json:"known,omitempty"`
 	CorrectIndices      []int64          `json:"correct_indices"`
 	Options             []Option         `json:"options"`
@@ -245,6 +248,19 @@ type Option struct {
 	Number   int64  `json:"number"`
 	Correct  bool   `json:"correct"`
 	Sentence string `json:"sentence"`
+}
+
+//FormToken ...
+type FormToken struct {
+	I           int          `json:"i"`
+	FormOptions []FormOption `json:"options"`
+}
+
+//FormOption ...
+type FormOption struct {
+	DisplayValue string `json:"display_value"`
+	Correct      bool   `json:"correct"`
+	Value        string `json:"value"`
 }
 
 //ChallengeToken ...

@@ -1,10 +1,29 @@
 package solver
 
 import (
+	"fmt"
+	"time"
 	"regexp"
 	"strconv"
 	"strings"
 )
+
+// Print challenges details
+func printChallengesDetails(duolingoSession DuolingoSession) {
+	time.Sleep(3 * time.Second)
+	for index, ds := range duolingoSession.Challenges {
+		fmt.Printf("\n%v\t\t%v\n", index, ds.ChallengeGeneratorIdentifier.SpecificType)
+		println(ds.Prompt)
+		if ds.Metadata.CorrectIndices != nil {
+			fmt.Printf("%v\n", ds.Metadata.Sentences[ds.Metadata.CorrectIndices[0]].Sentence)
+		}
+		fmt.Printf("%v\n", ds.CorrectTokens)
+		if ds.SolutionTranslation != nil {
+			fmt.Printf("%v\n", *ds.SolutionTranslation)
+		}
+	}
+	println(duolingoSession.Metadata.Explanation)
+}
 
 // Trim duolingo challenge wrong choices
 func trimDuolingoChoices(s string) string {
@@ -45,15 +64,16 @@ func trimDuolingoChoices(s string) string {
 	}
 	replacer := strings.NewReplacer(reps...)
 	news := replacer.Replace(s)
+	print("["+s)
 	return news
 }
 
 // Mark correct single choice
 func markDuolingoSingleChoice(s string, duo []Challenge) string {
 	for _, challenge := range duo {
-		var sentences []string
-		var mentences []string
 		if challenge.Metadata.Sentences != nil {
+			var sentences []string
+			var mentences []string
 			for _, sen := range challenge.Metadata.Sentences {
 				sentences = append(sentences, "\""+sen.Sentence+"\"")
 				if sen.Correct {
@@ -64,6 +84,25 @@ func markDuolingoSingleChoice(s string, duo []Challenge) string {
 			}
 			s = strings.Replace(s, strings.Join(sentences, ","), strings.Join(mentences, ","), 1)
 		}
+		if challenge.Metadata.FormTokens != nil {
+			for _, formToken := range challenge.Metadata.FormTokens {
+				if formToken.FormOptions != nil {
+					var tokens []string
+					var mokens []string
+					for _, token := range formToken.FormOptions {
+						tokens = append(tokens, "\""+token.DisplayValue+"\"")
+						if token.Correct {
+							mokens = append(mokens, "\""+token.DisplayValue+" *\"")
+						} else {
+							mokens = append(mokens, "\""+token.DisplayValue+"\"")
+						}
+					}
+					s = strings.Replace(s, strings.Join(tokens, ","), strings.Join(mokens, ","), 1)
+				}
+			}
+		}
 	}
+	println(",")
+	println(s+"]")
 	return s
 }

@@ -1,9 +1,10 @@
 package solver
 
 import (
+	"crypto/tls"
 	"encoding/json"
-	"log"
 	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/gorilla/mux"
@@ -44,9 +45,21 @@ func RunWeb(port string) {
 	// Use default options
 	handler := cors.AllowAll().Handler(r)
 
+	// http.ListenAndServe(":"+port, handler)
 	log.Println("web server at port", port)
-	http.ListenAndServe(":"+port, handler)
 
+	server := &http.Server{
+		Addr: ":" + port,
+		TLSConfig: &tls.Config{
+			MinVersion: tls.VersionTLS12,
+		},
+		Handler: handler,
+	}
+
+	err := server.ListenAndServeTLS("certs/webserver.crt", "certs/webserver.key")
+	if err != nil {
+		panic(err)
+	}
 }
 
 func findWords(w http.ResponseWriter, r *http.Request) {
@@ -102,7 +115,7 @@ func letterFrequency(w http.ResponseWriter, r *http.Request) {
 func addWikiTitle(w http.ResponseWriter, r *http.Request) {
 	wikiDataIdq, _ := r.URL.Query()["q"]
 	wikiDataId := wikiDataIdq[0]
-	log.Println("Q"+wikiDataId)
+	log.Println("Q" + wikiDataId)
 
 	var langs map[string]string
 	err := json.NewDecoder(r.Body).Decode(&langs)
@@ -110,7 +123,7 @@ func addWikiTitle(w http.ResponseWriter, r *http.Request) {
 		panic(err)
 	}
 	title := langs["en"]
-	li,ra := addWikiArticleDb(wikiDataId, langs)
+	li, ra := addWikiArticleDb(wikiDataId, langs)
 	if ra > 0 {
 		msg := "NEW"
 		if ra > 1 {
@@ -182,5 +195,3 @@ type Match struct {
 		BannedChat            bool        `json:"bannedChat"`
 	} `json:"participants"`
 }
-
-

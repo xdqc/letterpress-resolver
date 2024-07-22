@@ -50,7 +50,8 @@ func (s *spider) Run(port string) {
 func (s *spider) Init() {
 	requestHandleFunc := func(request *http.Request, ctx *goproxy.ProxyCtx) (req *http.Request, resp *http.Response) {
 		req = request
-		if ctx.Req.URL.Host == `abc.com` {
+		//println("req->               " + ctx.Req.URL.Host + ctx.Req.URL.Path)
+		if ctx.Req.URL.Host == `ab.cc` {
 			resp = new(http.Response)
 			resp.StatusCode = 200
 			resp.Header = make(http.Header)
@@ -58,12 +59,13 @@ func (s *spider) Init() {
 			resp.Header.Add("Content-Type", "application/octet-stream")
 			resp.Body = ioutil.NopCloser(bytes.NewReader(goproxy.CA_CERT))
 
-		} else if hasSubString(ctx.Req.URL.Host, "ads", "mopub", "facebook", "presage") {
+		} else if hasSubString(ctx.Req.URL.Host, "ads", "mopub", "facebook", "googlesyndication", "presage", "qq", "clearbit", "ingest", "onesignal", "branch.io", "indicative", "leanplum", "cognito-", "optimizely", "fundingchoice", "analytics") {
 			resp = new(http.Response)
 			resp.Header = make(http.Header)
 			resp.StatusCode = 200
 			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte("")))
 		}
+
 		// else if ctx.Req.URL.Host+ctx.Req.URL.Path == "ios-api-2.duolingo.com:443/2017-06-30/users/406560412/remove-heart" {
 		// 	resp = new(http.Response)
 		// 	resp.Header = make(http.Header)
@@ -76,7 +78,7 @@ func (s *spider) Init() {
 		if resp == nil {
 			return resp
 		}
-		log.Println(ctx.Req.URL.Host + ctx.Req.URL.Path)
+		//log.Println(ctx.Req.URL.Host + ctx.Req.URL.Path)
 
 		if ctx.Req.URL.Host == "solebonapi.com:443" {
 			if ctx.Req.URL.Path == "/api/1.0/lplist_matches.json" || ctx.Req.URL.Path == "/api/1.0/lpcreate_match.json" || ctx.Req.URL.Path == "/api/1.0/lpmatch_detail.json" || ctx.Req.URL.Path == "/api/1.0/lp_sawgameend.json" {
@@ -147,7 +149,7 @@ func (s *spider) Init() {
 			// println(s[0:(map[bool]int{true: 200, false: l})[l > 200]])
 			// ioutil.WriteFile("./.vscode/"+strings.Replace(ctx.Req.URL.Path, "/", "_", -1)+".json", bs, 0744)
 
-			if ctx.Req.URL.Path == "/2017-06-30/sessions" {
+			if ctx.Req.URL.Path == "/2023-05-23/sessions" {
 				duolingoSession, err := UnmarshalDuolingoSession(bs)
 				if err != nil {
 					log.Println(err)
@@ -162,7 +164,13 @@ func (s *spider) Init() {
 				s = markDuolingoSingleChoice(s, duolingoSession.Challenges)
 			}
 			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte(s)))
-		} else if ctx.Req.URL.Host == "mesu.apple.com:443" {
+		} else if ctx.Req.URL.Host+ctx.Req.URL.Path == "api-prod.languagedrops.com:443/syncPurchasesV4" {
+			bs, _ := ioutil.ReadAll(resp.Body)
+			newstr := string(bs)
+			newstr = strings.Replace(newstr, "invalid", "valid", -1)
+
+			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte(newstr)))
+		} else if ctx.Req.URL.Host == "mesu.apple.com:443" || ctx.Req.URL.Host == "data.bilibili.com:443" {
 			bs, _ := ioutil.ReadAll(resp.Body)
 			println(string(bs))
 			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))

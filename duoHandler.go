@@ -2,10 +2,10 @@ package solver
 
 import (
 	"fmt"
-	"time"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Print challenges details
@@ -33,20 +33,22 @@ func trimDuolingoChoices(s string) string {
 	reWrongTokens := regexp.MustCompile(`"wrongTokens":\[([^\]]+)\]`)
 	reChoices := regexp.MustCompile(`"choices":\[([^\]]+)\]`)
 	reTokens := regexp.MustCompile(`\{"text":"[^\"]+"(?:,"tts":"[^\"]+")?\}`)
-	
+
 	matchWrongTokensChoices := reWrongTokensChoices.FindAllString(s, -1)
 	for _, mwcs := range matchWrongTokensChoices {
 		ms := reChoices.FindAllString(mwcs, -1)[0]
 		ws := reWrongTokens.FindAllString(mwcs, -1)[0]
 		ts := reTokens.FindAllString(ms, -1) // tokens
-		wts := strings.Split(ws, ",") 			 // wrong tokens
+		wts := strings.Split(ws, ",")        // wrong tokens
 
 		reps = append(reps, ms) // all choices
 		trimNum := len(wts)
 
 		for i, t := range ts {
 			if !strings.Contains(t, "https:") {
-				ts[i] = strings.Replace(t, "\"}", " "+strconv.Itoa(i)+"\"}", 1)	// non-voice-words being labeled with indexes
+				if i == 0 { // only label the first word
+					ts[i] = strings.Replace(t, "\"}", " "+strconv.Itoa(i)+"\"}", 1) // non-voice-words being labeled with indexes
+				}
 			}
 		}
 		rs := "\"choices\":[" + strings.Join(ts[:len(ts)-trimNum], ",") + "]"
@@ -64,7 +66,7 @@ func trimDuolingoChoices(s string) string {
 	}
 	replacer := strings.NewReplacer(reps...)
 	news := replacer.Replace(s)
-	print("["+s)
+	// print("[" + s)
 	return news
 }
 
@@ -102,7 +104,7 @@ func markDuolingoSingleChoice(s string, duo []Challenge) string {
 			}
 		}
 	}
-	println(",")
-	println(s+"]")
+	// println(",")
+	// println(s + "]")
 	return s
 }

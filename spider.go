@@ -156,12 +156,13 @@ func (s *spider) Init() {
 				}
 
 				// Print challenges details
-				go printChallengesDetails(duolingoSession)
+				printChallengesDetails(duolingoSession)
 
 				// Trim last 4 choices (misleading)
 				s = trimDuolingoChoices(s)
+
 				// Mark correct single choice
-				s = markDuolingoSingleChoice(s, duolingoSession.Challenges)
+				// s = markDuolingoSingleChoice(s, duolingoSession.Challenges)
 			}
 			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte(s)))
 		} else if ctx.Req.URL.Host+ctx.Req.URL.Path == "api-prod.languagedrops.com:443/syncPurchasesV4" {

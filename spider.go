@@ -149,14 +149,15 @@ func (s *spider) Init() {
 			// println(s[0:(map[bool]int{true: 200, false: l})[l > 200]])
 			// ioutil.WriteFile("./.vscode/"+strings.Replace(ctx.Req.URL.Path, "/", "_", -1)+".json", bs, 0744)
 
-			if ctx.Req.URL.Path == "/2023-05-23/sessions" {
+			println(ctx.Req.URL.Path)
+			if strings.Contains(ctx.Req.URL.Path, "/2023-05-23/sessions") {
 				duolingoSession, err := UnmarshalDuolingoSession(bs)
 				if err != nil {
 					log.Println(err)
 				}
 
 				// Print challenges details
-				printChallengesDetails(duolingoSession)
+				go printChallengesDetails(duolingoSession)
 
 				// Trim last 4 choices (misleading)
 				s = trimDuolingoChoices(s)

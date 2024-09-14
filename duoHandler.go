@@ -28,7 +28,8 @@ func printChallengesDetails(duolingoSession DuolingoSession) {
 // Trim duolingo challenge wrong choices
 func trimDuolingoChoices(s string) string {
 	var reps []string
-	// Eliminate wrong choices
+
+	// Type.1 Choices
 	reWrongTokensChoices := regexp.MustCompile(`"wrongTokens":\[([^\]]+)\],"choices":\[([^\]]+)\]`)
 	reWrongTokens := regexp.MustCompile(`"wrongTokens":\[([^\]]+)\]`)
 	reChoices := regexp.MustCompile(`"choices":\[([^\]]+)\]`)
@@ -64,10 +65,70 @@ func trimDuolingoChoices(s string) string {
 			reps = append(reps, "\"correctIndices\":[0]")
 		}
 	}
+
+	// Type.2 Complete blanks
+	reDisplayTokens := regexp.MustCompile(`"displayTokens":\[([^\]]+)\]`)
+	matchDisplayTokens := reDisplayTokens.FindAllString(s, -1)
+	for _, mdt := range matchDisplayTokens {
+		nmdt := strings.ReplaceAll(mdt, `"isBlank":true`, `"isBlank":false`)
+		reps = append(reps, mdt)
+		reps = append(reps, nmdt)
+	}
+
+	// Type.3 Textarea input
+	reVertices := regexp.MustCompile(`"vertices":\[(.*?)\],"language":`)
+	matchVertices := reVertices.FindAllString(s, -1)
+	for _, ov := range matchVertices {
+		nv := `"vertices":[[{"to":1,"lenient":""}],[]],"language":`
+		reps = append(reps, ov)
+		reps = append(reps, nv)
+	}
+
 	replacer := strings.NewReplacer(reps...)
 	news := replacer.Replace(s)
 	// print("[" + s)
 	return news
+}
+
+func mergePromptAndSolution(s string) string {
+	// Define the keys to look for
+	const promptKey = `"prompt":"`
+	const correctKey = `"correctSolutions":["`
+	const endQuote = `"],`
+
+	// Find the start and end of the prompt value
+	promptStart := strings.Index(s, promptKey)
+	if promptStart == -1 {
+		return s // Return unchanged if "prompt" key is not found
+	}
+	promptStart += len(promptKey)
+	promptEnd := strings.Index(s[promptStart:], `",`)
+	if promptEnd == -1 {
+		return s // Return unchanged if the end quote for "prompt" is not found
+	}
+	promptEnd += promptStart
+
+	// Find the start and end of the correct solutions value
+	correctStart := strings.Index(s, correctKey)
+	if correctStart == -1 {
+		return s // Return unchanged if "correctSolutions" key is not found
+	}
+	correctStart += len(correctKey)
+	correctEnd := strings.Index(s[correctStart:], endQuote)
+	if correctEnd == -1 {
+		return s // Return unchanged if the end quote for "correctSolutions" is not found
+	}
+	correctEnd += correctStart
+
+	// Extract the values for prompt and correct solution
+	promptValue := s[promptStart:promptEnd]
+	correctSolution := s[correctStart:correctEnd]
+
+	// Combine the prompt and the correct solution
+	updatedPrompt := promptValue + " " + correctSolution
+
+	// Replace the original prompt with the updated prompt
+	return s[:promptStart-len(promptKey)] + promptKey + updatedPrompt + s[promptEnd:]
 }
 
 // Mark correct single choice

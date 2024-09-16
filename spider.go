@@ -44,7 +44,7 @@ func newSpider() *spider {
 
 func (s *spider) Run(port string) {
 	log.Println("proxy server at port:" + port)
-	log.Fatal(http.ListenAndServe(":"+port, s.proxy))
+	log.Fatalln(http.ListenAndServe(":"+port, s.proxy))
 }
 
 func (s *spider) Init() {
@@ -147,7 +147,7 @@ func (s *spider) Init() {
 			s := string(bs)
 			// l := len(s)
 			// println(s[0:(map[bool]int{true: 200, false: l})[l > 200]])
-			// ioutil.WriteFile("./.vscode/"+strings.Replace(ctx.Req.URL.Path, "/", "_", -1)+".json", bs, 0744)
+			// ioutil.WriteFile("./.vscode/duolingo/"+strings.Replace(ctx.Req.URL.Path, "/", "_", -1)+".json", bs, 0744)
 
 			println(ctx.Req.URL.Path)
 			if strings.Contains(ctx.Req.URL.Path, "/2023-05-23/sessions") {
@@ -174,7 +174,7 @@ func (s *spider) Init() {
 			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte(newstr)))
 		} else if ctx.Req.URL.Host == "mesu.apple.com:443" || ctx.Req.URL.Host == "data.bilibili.com:443" {
 			bs, _ := ioutil.ReadAll(resp.Body)
-			println(string(bs))
+			// println(string(bs))
 			resp.Body = ioutil.NopCloser(bytes.NewReader(bs))
 		}
 

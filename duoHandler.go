@@ -66,14 +66,14 @@ func trimDuolingoChoices(s string) string {
 		}
 	}
 
-	// Type.2 Complete blanks
-	reDisplayTokens := regexp.MustCompile(`"displayTokens":\[([^\]]+)\]`)
-	matchDisplayTokens := reDisplayTokens.FindAllString(s, -1)
-	for _, mdt := range matchDisplayTokens {
-		nmdt := strings.ReplaceAll(mdt, `"isBlank":true`, `"isBlank":false`)
-		reps = append(reps, mdt)
-		reps = append(reps, nmdt)
-	}
+	// Type.2 Complete blanks (listen_complete stuck)
+	// reDisplayTokens := regexp.MustCompile(`"displayTokens":\[([^\]]+)\]`)
+	// matchDisplayTokens := reDisplayTokens.FindAllString(s, -1)
+	// for _, mdt := range matchDisplayTokens {
+	// 	nmdt := strings.ReplaceAll(mdt, `"isBlank":true`, `"isBlank":false`)
+	// 	reps = append(reps, mdt)
+	// 	reps = append(reps, nmdt)
+	// }
 
 	// Type.3 Textarea input
 	reVertices := regexp.MustCompile(`"vertices":\[(.*?)\],"language":`)

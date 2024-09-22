@@ -46,9 +46,13 @@ func trimDuolingoChoices(s string) string {
 		trimNum := len(wts)
 
 		for i, t := range ts {
-			if !strings.Contains(t, "https:") {
-				if i == 0 { // only label the first word
-					ts[i] = strings.Replace(t, "\"}", " "+strconv.Itoa(i)+"\"}", 1) // non-voice-words being labeled with indexes
+			if i == 0 { // only label the first word
+				// Look for the "text" field
+				if start := strings.Index(t, `"text":"`); start != -1 {
+					start += len(`"text":"`)                     // Move to the start of the actual text value
+					end := strings.Index(t[start:], `"`) + start // Find the closing quote
+					// Insert "0" before the closing quote
+					ts[i] = t[:end] + " " + strconv.Itoa(i) + t[end:]
 				}
 			}
 		}
@@ -67,13 +71,18 @@ func trimDuolingoChoices(s string) string {
 	}
 
 	// Type.2 Complete blanks (listen_complete stuck)
-	// reDisplayTokens := regexp.MustCompile(`"displayTokens":\[([^\]]+)\]`)
-	// matchDisplayTokens := reDisplayTokens.FindAllString(s, -1)
-	// for _, mdt := range matchDisplayTokens {
-	// 	nmdt := strings.ReplaceAll(mdt, `"isBlank":true`, `"isBlank":false`)
-	// 	reps = append(reps, mdt)
-	// 	reps = append(reps, nmdt)
-	// }
+	reDisplayTokens := regexp.MustCompile(`"displayTokens":\[([^\]]+)\]`)
+	matchDisplayTokens := reDisplayTokens.FindAllString(s, -1)
+	for _, mdt := range matchDisplayTokens {
+		nmdt := strings.ReplaceAll(mdt, `"isBlank":true},{"text":" ","isBlank":true}`, `"isBlank":false},{"text":" ","isBlank":false}`)
+		nmdt = strings.ReplaceAll(nmdt, `"isBlank":true},{"text":",","isBlank":false}`, `"isBlank":false},{"text":" ","isBlank":true},{"text":",","isBlank":false}`)
+		nmdt = strings.ReplaceAll(nmdt, `"isBlank":true},{"text":".","isBlank":false}`, `"isBlank":false},{"text":" ","isBlank":true},{"text":".","isBlank":false}`)
+		nmdt = strings.ReplaceAll(nmdt, `"isBlank":true},{"text":"?","isBlank":false}`, `"isBlank":false},{"text":" ","isBlank":true},{"text":"?","isBlank":false}`)
+		nmdt = strings.ReplaceAll(nmdt, `"isBlank":true},{"text":"!","isBlank":false}`, `"isBlank":false},{"text":" ","isBlank":true},{"text":"!","isBlank":false}`)
+		nmdt = strings.ReplaceAll(nmdt, `"isBlank":true},{"text":" ","isBlank":false}`, `"isBlank":false},{"text":" ","isBlank":true}`)
+		reps = append(reps, mdt)
+		reps = append(reps, nmdt)
+	}
 
 	// Type.3 Textarea input
 	reVertices := regexp.MustCompile(`"vertices":\[(.*?)\],"language":`)

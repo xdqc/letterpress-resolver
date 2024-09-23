@@ -159,6 +159,7 @@ type Challenge struct {
 	ProgressUpdates              []interface{}                `json:"progressUpdates"`
 	CorrectIndices               []int64                      `json:"correctIndices"`
 	Tokens                       []ChallengeToken             `json:"tokens"`
+	Pairs                        []ChallengePair              `json:"pairs"`
 	Grader                       *Grader                      `json:"grader,omitempty"`
 	CorrectTokens                []string                     `json:"correctTokens"`
 	TargetLanguage               *string                      `json:"targetLanguage,omitempty"`
@@ -268,6 +269,13 @@ type ChallengeToken struct {
 	HintTable *HintTable `json:"hintTable,omitempty"`
 	TTS       *string    `json:"tts,omitempty"`
 	Value     string     `json:"value"`
+}
+
+//ChallengePair ...
+type ChallengePair struct {
+	LearningToken string  `json:"learningToken"`
+	FromToken     string  `json:"fromToken"`
+	TTS           *string `json:"tts,omitempty"`
 }
 
 //DuolingoSessionMetadata ...

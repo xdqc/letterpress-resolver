@@ -24,15 +24,18 @@ func printChallengesDetails(duolingoSession DuolingoSession) {
 		if ds.Pairs != nil {
 			for _, p := range ds.Pairs {
 				if p.LearningToken != nil {
-					fmt.Printf("%-15s%s\n", *p.LearningToken, *p.FromToken)
+					fmt.Printf("%-15s%s\n", *p.FromToken, *p.LearningToken)
 				}
 				if p.LearningWord != nil {
-					fmt.Printf("%-15s%s\n", *p.LearningWord, *p.Translation)
+					fmt.Printf("%-15s%s\n", *p.Translation, *p.LearningWord)
 				}
 			}
 		}
 		if ds.ChallengeResponseTrackingProperties.BestSolution != nil {
 			fmt.Printf("%v\n", *ds.ChallengeResponseTrackingProperties.BestSolution)
+		}
+		if ds.CorrectIndex != nil {
+			fmt.Printf("%v\n", ds.Choices[*ds.CorrectIndex].ChoiceClass.Text)
 		}
 	}
 	println(duolingoSession.Metadata.Explanation)
@@ -87,7 +90,7 @@ func trimDuolingoChoices(s string) string {
 	reDisplayTokens := regexp.MustCompile(`"displayTokens":\[([^\]]+)\]`)
 	matchDisplayTokens := reDisplayTokens.FindAllString(s, -1)
 	for _, mdt := range matchDisplayTokens {
-		nmdt := strings.ReplaceAll(mdt, `"isBlank":true}`, `"isBlank":false},{"text":"","isBlank":true}`)
+		nmdt := reduceBlanks(mdt)
 		reps = append(reps, mdt)
 		reps = append(reps, nmdt)
 	}
@@ -105,6 +108,43 @@ func trimDuolingoChoices(s string) string {
 	news := replacer.Replace(s)
 	// print("[" + s)
 	return news
+}
+
+// reduceBlanks reduces consecutive "isBlank": true blocks to one space in the input JSON-like string.
+func reduceBlanks(input string) string {
+	var result strings.Builder
+	inTrueBlock := false
+
+	// Extract the content inside the "displayTokens" array
+	start := strings.Index(input, "[")
+	end := strings.LastIndex(input, "]")
+	tokens := strings.Split(input[start+1:end], "},")
+
+	for i, token := range tokens {
+		// Handle the closing brace for all but the last token
+		if i < len(tokens)-1 {
+			token += "}"
+		}
+
+		// Check if the current token contains "isBlank": true
+		if strings.Contains(token, `"isBlank":true`) {
+			// Only add one "isBlank": true space block
+			if !inTrueBlock {
+				inTrueBlock = true
+				// Add a single space block for consecutive true values
+				result.WriteString(`{"text":" ","isBlank":true},`)
+			}
+		} else {
+			// End of a consecutive true block, reset the flag
+			inTrueBlock = false
+			// Add the non-blank token to the result
+			result.WriteString(token + ",")
+		}
+	}
+
+	// Finalize the output by wrapping it back in the "displayTokens" array and trimming the last comma
+	output := `"displayTokens":[` + strings.TrimRight(result.String(), ",") + "]"
+	return output
 }
 
 // Mark correct single choice

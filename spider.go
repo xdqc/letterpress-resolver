@@ -66,12 +66,6 @@ func (s *spider) Init() {
 			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte("")))
 		}
 
-		// else if ctx.Req.URL.Host+ctx.Req.URL.Path == "ios-api-2.duolingo.com:443/2017-06-30/users/406560412/remove-heart" {
-		// 	resp = new(http.Response)
-		// 	resp.Header = make(http.Header)
-		// 	resp.StatusCode = 200
-		// 	resp.Body = ioutil.NopCloser(bytes.NewReader([]byte("{}")))
-		// }
 		return
 	}
 	responseHandleFunc := func(resp *http.Response, ctx *goproxy.ProxyCtx) *http.Response {
@@ -147,10 +141,10 @@ func (s *spider) Init() {
 			s := string(bs)
 			// l := len(s)
 			// println(s[0:(map[bool]int{true: 200, false: l})[l > 200]])
-			// ioutil.WriteFile("./.vscode/duolingo/"+strings.Replace(ctx.Req.URL.Path, "/", "_", -1)+".json", bs, 0744)
 
 			println(ctx.Req.URL.Path)
 			if strings.Contains(ctx.Req.URL.Path, "/2023-05-23/sessions") {
+				ioutil.WriteFile("./.vscode/duolingo/"+strings.Replace(ctx.Req.URL.Path, "/", "_", -1)+".json", bs, 0744)
 				duolingoSession, err := UnmarshalDuolingoSession(bs)
 				if err != nil {
 					log.Println(err)
@@ -166,12 +160,6 @@ func (s *spider) Init() {
 				// s = markDuolingoSingleChoice(s, duolingoSession.Challenges)
 			}
 			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte(s)))
-		} else if ctx.Req.URL.Host+ctx.Req.URL.Path == "api-prod.languagedrops.com:443/syncPurchasesV4" {
-			bs, _ := ioutil.ReadAll(resp.Body)
-			newstr := string(bs)
-			newstr = strings.Replace(newstr, "invalid", "valid", -1)
-
-			resp.Body = ioutil.NopCloser(bytes.NewReader([]byte(newstr)))
 		} else if ctx.Req.URL.Host == "mesu.apple.com:443" || ctx.Req.URL.Host == "data.bilibili.com:443" {
 			bs, _ := ioutil.ReadAll(resp.Body)
 			// println(string(bs))

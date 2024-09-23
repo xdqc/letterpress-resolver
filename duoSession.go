@@ -149,33 +149,34 @@ type Row struct {
 
 //Challenge ...
 type Challenge struct {
-	SentenceDiscussionID         string                       `json:"sentenceDiscussionId"`
-	SentenceID                   string                       `json:"sentenceId"`
-	Prompt                       string                       `json:"prompt"`
-	SourceLanguage               *string                      `json:"sourceLanguage,omitempty"`
-	TTS                          *string                      `json:"tts,omitempty"`
-	WrongTokens                  []string                     `json:"wrongTokens"`
-	CompactTranslations          []string                     `json:"compactTranslations"`
-	ProgressUpdates              []interface{}                `json:"progressUpdates"`
-	CorrectIndices               []int64                      `json:"correctIndices"`
-	Tokens                       []ChallengeToken             `json:"tokens"`
-	Pairs                        []ChallengePair              `json:"pairs"`
-	Grader                       *Grader                      `json:"grader,omitempty"`
-	CorrectTokens                []string                     `json:"correctTokens"`
-	TargetLanguage               *string                      `json:"targetLanguage,omitempty"`
-	ID                           string                       `json:"id"`
-	NewWords                     []string                     `json:"newWords"`
-	ChallengeGeneratorIdentifier ChallengeGeneratorIdentifier `json:"challengeGeneratorIdentifier"`
-	CorrectSolutions             []string                     `json:"correctSolutions"`
-	Choices                      []ChoiceUnion                `json:"choices"`
-	Type                         string                       `json:"type"`
-	Metadata                     ChallengeMetadata            `json:"metadata"`
-	SolutionTranslation          *string                      `json:"solutionTranslation,omitempty"`
-	SoundID                      *string                      `json:"soundId,omitempty"`
-	Threshold                    *float64                     `json:"threshold,omitempty"`
-	SlowTTS                      *string                      `json:"slowTts,omitempty"`
-	PromptPieces                 []string                     `json:"promptPieces"`
-	CorrectIndex                 *int64                       `json:"correctIndex,omitempty"`
+	SentenceDiscussionID                string                              `json:"sentenceDiscussionId"`
+	SentenceID                          string                              `json:"sentenceId"`
+	Prompt                              string                              `json:"prompt"`
+	SourceLanguage                      *string                             `json:"sourceLanguage,omitempty"`
+	TTS                                 *string                             `json:"tts,omitempty"`
+	WrongTokens                         []string                            `json:"wrongTokens"`
+	CompactTranslations                 []string                            `json:"compactTranslations"`
+	ProgressUpdates                     []interface{}                       `json:"progressUpdates"`
+	CorrectIndices                      []int64                             `json:"correctIndices"`
+	Tokens                              []ChallengeToken                    `json:"tokens"`
+	Pairs                               []ChallengePair                     `json:"pairs"`
+	Grader                              *Grader                             `json:"grader,omitempty"`
+	CorrectTokens                       []string                            `json:"correctTokens"`
+	TargetLanguage                      *string                             `json:"targetLanguage,omitempty"`
+	ID                                  string                              `json:"id"`
+	NewWords                            []string                            `json:"newWords"`
+	ChallengeGeneratorIdentifier        ChallengeGeneratorIdentifier        `json:"challengeGeneratorIdentifier"`
+	CorrectSolutions                    []string                            `json:"correctSolutions"`
+	Choices                             []ChoiceUnion                       `json:"choices"`
+	Type                                string                              `json:"type"`
+	ChallengeResponseTrackingProperties ChallengeResponseTrackingProperties `json:"challengeResponseTrackingProperties"`
+	Metadata                            ChallengeMetadata                   `json:"metadata"`
+	SolutionTranslation                 *string                             `json:"solutionTranslation,omitempty"`
+	SoundID                             *string                             `json:"soundId,omitempty"`
+	Threshold                           *float64                            `json:"threshold,omitempty"`
+	SlowTTS                             *string                             `json:"slowTts,omitempty"`
+	PromptPieces                        []string                            `json:"promptPieces"`
+	CorrectIndex                        *int64                              `json:"correctIndex,omitempty"`
 }
 
 //ChallengeMetadata ...
@@ -273,8 +274,10 @@ type ChallengeToken struct {
 
 //ChallengePair ...
 type ChallengePair struct {
-	LearningToken string  `json:"learningToken"`
-	FromToken     string  `json:"fromToken"`
+	LearningToken *string `json:"learningToken,omitempty"`
+	LearningWord  *string `json:"learningWord,omitempty"`
+	FromToken     *string `json:"fromToken,omitempty"`
+	Translation   *string `json:"translation,omitempty"`
 	TTS           *string `json:"tts,omitempty"`
 }
 
@@ -380,6 +383,24 @@ type TrackingProperties struct {
 	NumHighFailureChallenges           int64   `json:"num_high_failure_challenges"`
 	DistinctSentencesCount             int64   `json:"distinct_sentences_count"`
 	NumAdaptiveChallengesGt            int64   `json:"num_adaptive_challenges_gt"`
+}
+
+//ChallengeResponseTrackingProperties ...
+type ChallengeResponseTrackingProperties struct {
+	BestSolution         *string  `json:"best_solution,omitempty"`
+	BirdbrainTarget      float64  `json:"birdbrain_target"`
+	CefrSubsection       string   `json:"cefr_subsection"`
+	UnitIndex            float64  `json:"unit_index"`
+	IsV2                 bool     `json:"is_v2"`
+	CefrLevel            string   `json:"cefr_level"`
+	IsAdaptive           bool     `json:"is_adaptive"`
+	TeachingKCIDs        []string `json:"teaching_kc_ids"`
+	BirdbrainSource      string   `json:"birdbrain_source"`
+	GenerationTimestamp  int64    `json:"generation_timestamp"`
+	SessionType          string   `json:"session_type"`
+	BirdbrainProbability float64  `json:"birdbrain_probability"`
+	ContentLength        float64  `json:"content_length"`
+	TaggedKCIDs          []string `json:"tagged_kc_ids"`
 }
 
 //ChoiceUnion ...

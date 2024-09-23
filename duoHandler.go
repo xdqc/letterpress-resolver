@@ -10,7 +10,7 @@ import (
 
 // Print challenges details
 func printChallengesDetails(duolingoSession DuolingoSession) {
-	time.Sleep(3 * time.Second)
+	time.Sleep(1 * time.Second)
 	for index, ds := range duolingoSession.Challenges {
 		fmt.Printf("\n%v\t\t%v\n", index, ds.ChallengeGeneratorIdentifier.SpecificType)
 		println(ds.Prompt)
@@ -23,8 +23,16 @@ func printChallengesDetails(duolingoSession DuolingoSession) {
 		}
 		if ds.Pairs != nil {
 			for _, p := range ds.Pairs {
-				fmt.Printf("%-20s%s\n", p.LearningToken, p.FromToken)
+				if p.LearningToken != nil {
+					fmt.Printf("%-15s%s\n", *p.LearningToken, *p.FromToken)
+				}
+				if p.LearningWord != nil {
+					fmt.Printf("%-15s%s\n", *p.LearningWord, *p.Translation)
+				}
 			}
+		}
+		if ds.ChallengeResponseTrackingProperties.BestSolution != nil {
+			fmt.Printf("%v\n", *ds.ChallengeResponseTrackingProperties.BestSolution)
 		}
 	}
 	println(duolingoSession.Metadata.Explanation)

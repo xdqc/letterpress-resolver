@@ -274,7 +274,7 @@ func orPanic(err error) {
 
 func hasSubString(input string, words ...string) bool {
 	for _, word := range words {
-		if strings.Index(input, word) > -1 {
+		if strings.Contains(input, word) {
 			return true
 		}
 	}

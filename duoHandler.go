@@ -29,13 +29,16 @@ func printChallengesDetails(duolingoSession DuolingoSession) {
 				if p.LearningWord != nil {
 					fmt.Printf("%-15s%s\n", *p.Translation, *p.LearningWord)
 				}
+				if p.Character != nil {
+					fmt.Printf("%-15s%s\n", *p.Transliteration, *p.Character)
+				}
 			}
 		}
 		if ds.ChallengeResponseTrackingProperties.BestSolution != nil {
 			fmt.Printf("%v\n", *ds.ChallengeResponseTrackingProperties.BestSolution)
 		}
 		if ds.CorrectIndex != nil {
-			fmt.Printf("%v\n", ds.Choices[*ds.CorrectIndex].ChoiceClass.Text)
+			fmt.Printf("->%v\n", *ds.CorrectIndex)
 		}
 	}
 	println(duolingoSession.Metadata.Explanation)
@@ -46,8 +49,8 @@ func trimDuolingoChoices(s string) string {
 	var reps []string
 
 	// Type.1 Choices
-	reWrongTokensChoices := regexp.MustCompile(`"wrongTokens":\[([^\]]+)\],"choices":\[([^\]]+)\]`)
-	reWrongTokens := regexp.MustCompile(`"wrongTokens":\[([^\]]+)\]`)
+	reWrongTokensChoices := regexp.MustCompile(`"wrongTokens":\[([^\]]*)\],"choices":\[([^\]]+)\]`)
+	reWrongTokens := regexp.MustCompile(`"wrongTokens":\[([^\]]*)\]`)
 	reChoices := regexp.MustCompile(`"choices":\[([^\]]+)\]`)
 	reTokens := regexp.MustCompile(`\{"text":"[^\"]+"(?:,"tts":"[^\"]+")?\}`)
 
@@ -115,36 +118,34 @@ func reduceBlanks(input string) string {
 	var result strings.Builder
 	inTrueBlock := false
 
-	// Extract the content inside the "displayTokens" array
-	start := strings.Index(input, "[")
-	end := strings.LastIndex(input, "]")
-	tokens := strings.Split(input[start+1:end], "},")
+	// Extract tokens from the input string
+	tokens := strings.Split(input[strings.Index(input, "[")+1:strings.LastIndex(input, "]")], "},")
 
 	for i, token := range tokens {
-		// Handle the closing brace for all but the last token
 		if i < len(tokens)-1 {
 			token += "}"
 		}
 
-		// Check if the current token contains "isBlank": true
 		if strings.Contains(token, `"isBlank":true`) {
-			// Only add one "isBlank": true space block
-			if !inTrueBlock {
-				inTrueBlock = true
-				// Add a single space block for consecutive true values
-				result.WriteString(`{"text":" ","isBlank":true},`)
-			}
+			// Flip isBlank to false for all tokens in the true block
+			token = strings.Replace(token, `"isBlank":true`, `"isBlank":false`, -1)
+			inTrueBlock = true
 		} else {
-			// End of a consecutive true block, reset the flag
-			inTrueBlock = false
-			// Add the non-blank token to the result
-			result.WriteString(token + ",")
+			if inTrueBlock {
+				// Add a space block after exiting a true block
+				result.WriteString(`{"text":" ","isBlank":true},`)
+				inTrueBlock = false
+			}
 		}
+		result.WriteString(token + ",")
 	}
 
-	// Finalize the output by wrapping it back in the "displayTokens" array and trimming the last comma
-	output := `"displayTokens":[` + strings.TrimRight(result.String(), ",") + "]"
-	return output
+	// If the last token was part of a true block, add the space block
+	if inTrueBlock {
+		result.WriteString(`{"text":" ","isBlank":true},`)
+	}
+
+	return `"displayTokens":[` + strings.TrimRight(result.String(), ",") + "]"
 }
 
 // Mark correct single choice

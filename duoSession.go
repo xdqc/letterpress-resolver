@@ -274,11 +274,13 @@ type ChallengeToken struct {
 
 //ChallengePair ...
 type ChallengePair struct {
-	LearningToken *string `json:"learningToken,omitempty"`
-	LearningWord  *string `json:"learningWord,omitempty"`
-	FromToken     *string `json:"fromToken,omitempty"`
-	Translation   *string `json:"translation,omitempty"`
-	TTS           *string `json:"tts,omitempty"`
+	LearningToken   *string `json:"learningToken,omitempty"`
+	FromToken       *string `json:"fromToken,omitempty"`
+	LearningWord    *string `json:"learningWord,omitempty"`
+	Translation     *string `json:"translation,omitempty"`
+	Character       *string `json:"character,omitempty"`
+	Transliteration *string `json:"transliteration,omitempty"`
+	TTS             *string `json:"tts,omitempty"`
 }
 
 //DuolingoSessionMetadata ...

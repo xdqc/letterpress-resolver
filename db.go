@@ -321,7 +321,7 @@ func addWikiArticleDb(wikiDataId string, langs map[string]string) (int64, int64)
 	var titlArr []string
 	var combArr []string
 	langCount := len(langs)
-	skip_langs := []string{"ami", "anp", "bbc", "blk", "dga", "gpe", "guc", "gur", "guw", "kcg", "pcm", "pwn", "tly", "zgh"}
+	skip_langs := []string{"ami", "anp", "bbc", "bew", "blk", "btm", "dga", "dtp", "fat", "fon", "gpe", "guc", "gur", "guw", "kcg", "kge", "pcm", "pwn", "tly", "zgh"}
 	for k, v := range langs {
 		if contains(skip_langs, k) {
 			continue

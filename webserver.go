@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/gorilla/mux"
 	"github.com/rs/cors"
@@ -46,6 +47,7 @@ func RunWeb(port string) {
 	handler := cors.AllowAll().Handler(r)
 
 	// http.ListenAndServe(":"+port, handler)
+	log.SetOutput(os.Stdout)
 	log.Println("web server at port", port)
 
 	server := &http.Server{

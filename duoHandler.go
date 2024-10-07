@@ -61,9 +61,6 @@ func trimDuolingoChoices(s string) string {
 		ts := reTokens.FindAllString(ms, -1) // tokens
 		wts := strings.Split(ws, ",")        // wrong tokens
 
-		reps = append(reps, ms) // all choices
-		trimNum := len(wts)
-
 		for i, t := range ts {
 			if i == 0 { // only label the first word
 				// Look for the "text" field
@@ -71,12 +68,15 @@ func trimDuolingoChoices(s string) string {
 					start += len(`"text":"`)                     // Move to the start of the actual text value
 					end := strings.Index(t[start:], `"`) + start // Find the closing quote
 					// Insert "0" before the closing quote
-					ts[i] = t[:end] + " " + strconv.Itoa(i) + t[end:]
+					ts[i] = t[:end] + " *" + strconv.Itoa(i) + t[end:]
 				}
 			}
 		}
-		rs := "\"choices\":[" + strings.Join(ts[:len(ts)-trimNum], ",") + "]"
-		reps = append(reps, rs) // all choices - wrong chioces
+		if len(ts) > len(wts) {
+			rs := "\"choices\":[" + strings.Join(ts[:len(ts)-len(wts)], ",") + "]"
+			reps = append(reps, ms) // all choices
+			reps = append(reps, rs) // all choices - wrong chioces
+		}
 	}
 
 	// Only tap the first!
